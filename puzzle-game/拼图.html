@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页版拼图游戏（最终稳定版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        .panel {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+        .panel.active {
+            display: block;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            color: red;
+            height: 20px;
+        }
+        #game-panel {
+            text-align: center;
+        }
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #333;
+        }
+        #puzzle-container {
+            width: 450px;
+            height: 450px;
+            margin: 0 auto;
+            border: 2px solid #333;
+            border-radius: 4px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            overflow: hidden;
+        }
+        .puzzle-piece {
+            border: 1px solid #eee;
+            background-size: 450px 450px;
+            background-repeat: no-repeat;
+            cursor: pointer;
+            position: relative;
+        }
+        .puzzle-piece.empty {
+            background: #f0f0f0;
+            cursor: default;
+        }
+        .game-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        #ranking-panel table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        #ranking-panel th, #ranking-panel td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+        #ranking-panel th {
+            background: #f2f2f2;
+            font-weight: bold;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        /* 图片上传样式 */
+        .image-upload {
+            margin: 20px 0;
+            padding: 15px;
+            border: 2px dashed #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        .image-upload:hover {
+            border-color: #4CAF50;
+        }
+        #image-preview {
+            width: 100px;
+            height: 100px;
+            margin: 10px auto;
+            border-radius: 4px;
+            object-fit: cover;
+            display: none;
+        }
+        #upload-tip {
+            color: #666;
+            margin-top: 10px;
+        }
+        #custom-image-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录/注册面板 -->
+    <div id="auth-panel" class="panel active">
+        <div class="tab-buttons">
+            <div class="tab-btn active" data-tab="login">登录</div>
+            <div class="tab-btn" data-tab="register">注册</div>
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="login-tab" class="tab-content active">
+            <h2>用户登录</h2>
+            <div class="form-group">
+                <label for="login-username">用户名</label>
+                <input type="text" id="login-username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="login-password">密码</label>
+                <input type="password" id="login-password" placeholder="请输入密码">
+            </div>
+            <button class="btn" onclick="handleLogin()">登录</button>
+            <div class="message" id="login-message"></div>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="register-tab" class="tab-content">
+            <h2>用户注册</h2>
+            <div class="form-group">
+                <label for="reg-username">用户名</label>
+                <input type="text" id="reg-username" placeholder="请设置用户名（3-10位）">
+            </div>
+            <div class="form-group">
+                <label for="reg-password">密码</label>
+                <input type="password" id="reg-password" placeholder="请设置密码（4-12位）">
+            </div>
+            <button class="btn" onclick="handleRegister()">注册</button>
+            <div class="message" id="register-message"></div>
+        </div>
+    </div>
+
+    <!-- 修改密码面板 -->
+    <div id="change-pwd-panel" class="panel">
+        <h2>修改密码</h2>
+        <div class="form-group">
+            <label for="old-password">原密码</label>
+            <input type="password" id="old-password" placeholder="请输入原密码">
+        </div>
+        <div class="form-group">
+            <label for="new-password">新密码</label>
+            <input type="password" id="new-password" placeholder="请设置新密码（4-12位）">
+        </div>
+        <div class="form-group">
+            <label for="confirm-password">确认新密码</label>
+            <input type="password" id="confirm-password" placeholder="请再次输入新密码">
+        </div>
+        <button class="btn" onclick="handleChangePassword()">保存修改</button>
+        <div class="message" id="pwd-message"></div>
+        <div class="action-buttons">
+            <button class="btn" style="background:#666" onclick="showPanel('game-panel')">返回游戏</button>
+        </div>
+    </div>
+
+    <!-- 游戏面板 -->
+    <div id="game-panel" class="panel">
+        <h2>拼图游戏（3×3）</h2>
+        <div class="game-info">
+            <div>当前用户：<span id="current-user">未登录</span></div>
+            <div>用时：<span id="timer">00:00</span></div>
+        </div>
+
+        <!-- 图片上传区域 -->
+        <div class="image-upload" onclick="document.getElementById('custom-image-input').click()">
+            <h3>点击上传自定义图片</h3>
+            <img id="image-preview" alt="图片预览">
+            <p id="upload-tip">支持JPG、PNG格式，仅单张拼图独立移动</p>
+            <input type="file" id="custom-image-input" accept="image/jpeg,image/png">
+        </div>
+
+        <div id="puzzle-container"></div>
+        <div class="game-buttons">
+            <button class="btn" onclick="restartGame()">重新开始</button>
+            <button class="btn" style="background:#2196F3" onclick="showPanel('change-pwd-panel')">修改密码</button>
+            <button class="btn" style="background:#ff9800" onclick="showPanel('ranking-panel')">查看排行榜</button>
+        </div>
+        <div class="message" id="game-message"></div>
+    </div>
+
+    <!-- 排行榜面板 -->
+    <div id="ranking-panel" class="panel">
+        <h2>拼图游戏排行榜</h2>
+        <h3>我的成绩</h3>
+        <div id="my-ranking" class="message" style="color:#333">未参与游戏，暂无成绩</div>
+        <h3>全局排名</h3>
+        <table>
+            <thead>
+                <tr>
+                    <<<th>排名</</</th>
+                    <<<th>用户名</</</th>
+                    <<<th>完成时间</</</th>
+                    <<<th>游戏日期</</</th>
+                </tr>
+            </thead>
+            <tbody id="ranking-list">
+                <tr><td colspan="4">暂无游戏数据</td></tr>
+            </tbody>
+        </table>
+        <div class="action-buttons">
+            <button class="btn" style="background:#666" onclick="showPanel('game-panel')">返回游戏</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理
+        const state = {
+            currentUser: null,
+            timer: null,
+            startTime: 0,
+            isPlaying: false,
+            // 拼图数据：存储每个位置的图片索引（0-8），emptyIndex是空白位置
+            puzzleData: [0,1,2,3,4,5,6,7,8],
+            emptyIndex: 8,
+            targetData: [0,1,2,3,4,5,6,7,8],
+            customImage: null
+        };
+
+        // 页面加载初始化
+        window.onload = function() {
+            initTabs();
+            initPuzzle();
+            loadUserData();
+            initImageUpload();
+        };
+
+        // 1. 标签切换（原逻辑不变）
+        function initTabs() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const tabName = btn.getAttribute('data-tab');
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    document.getElementById(`${tabName}-tab`).classList.add('active');
+                });
+            });
+        }
+
+        // 2. 图片上传初始化
+        function initImageUpload() {
+            const fileInput = document.getElementById('custom-image-input');
+            const imagePreview = document.getElementById('image-preview');
+            const uploadTip = document.getElementById('upload-tip');
+
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (!['image/jpeg', 'image/png'].includes(file.type)) {
+                    uploadTip.textContent = '错误：仅支持JPG、PNG格式';
+                    uploadTip.style.color = 'red';
+                    imagePreview.style.display = 'none';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    state.customImage = event.target.result;
+                    imagePreview.src = state.customImage;
+                    imagePreview.style.display = 'block';
+                    uploadTip.textContent = '图片上传成功！点击"重新开始"使用';
+                    uploadTip.style.color = 'green';
+
+                    if (state.isPlaying) {
+                        clearInterval(state.timer);
+                        state.isPlaying = false;
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 3. 拼图初始化：确保所有图片正确渲染
+        function initPuzzle() {
+            const container = document.getElementById('puzzle-container');
+            container.innerHTML = '';
+            const imageUrl = state.customImage || 'https://picsum.photos/450/450';
+
+            // 逐个渲染拼图块，确保每个块的背景图都正确设置
+            state.puzzleData.forEach((imgIndex, pieceIndex) => {
+                const piece = document.createElement('div');
+                piece.className = `puzzle-piece ${pieceIndex === state.emptyIndex ? 'empty' : ''}`;
+                piece.dataset.index = pieceIndex; // 存储当前块的位置索引
+
+                if (pieceIndex !== state.emptyIndex) {
+                    // 固定当前块的图片位置
+                    const x = (imgIndex % 3) * 150;
+                    const y = Math.floor(imgIndex / 3) * 150;
+                    piece.style.backgroundImage = `url(${imageUrl})`;
+                    piece.style.backgroundPosition = `-${x}px -${y}px`;
+
+                    // 绑定点击事件：仅当前块响应
+                    piece.addEventListener('click', () => moveSinglePiece(pieceIndex));
+                }
+                container.appendChild(piece);
+            });
+        }
+
+        // 4. 拼图打乱：仅初始化时执行一次
+        function shufflePuzzle() {
+            const newData = [...state.targetData];
+            const neighbors = [
+                [1,3], [0,2,4], [1,5], [0,4,6], [1,3,5,7], [2,4,8], [3,7], [4,6,8], [5,7]
+            ];
+
+            // 打乱50次（仅交换空白块邻居）
+            for (let i = 0; i < 50; i++) {
+                const randomNeighbor = neighbors[state.emptyIndex][Math.floor(Math.random() * neighbors[state.emptyIndex].length)];
+                [newData[state.emptyIndex], newData[randomNeighbor]] = [newData[randomNeighbor], newData[state.emptyIndex]];
+                state.emptyIndex = randomNeighbor;
+            }
+
+            state.puzzleData = newData;
+        }
+
+        // 5. 核心修复：仅单张拼图独立移动
+        function moveSinglePiece(pieceIndex) {
+            if (!state.currentUser || !state.isPlaying) return;
+
+            // 计算当前块和空白块的位置
+            const pieceRow = Math.floor(pieceIndex / 3);
+            const pieceCol = pieceIndex % 3;
+            const emptyRow = Math.floor(state.emptyIndex / 3);
+            const emptyCol = state.emptyIndex % 3;
+
+            // 仅允许上下左右相邻
+            const canMove = (Math.abs(pieceRow - emptyRow) === 1 && pieceCol === emptyCol) || 
+                           (Math.abs(pieceCol - emptyCol) === 1 && pieceRow === emptyRow);
+
+            if (!canMove) return;
+
+            // 只交换当前块和空白块的数据（其他块不变）
+            [state.puzzleData[pieceIndex], state.puzzleData[state.emptyIndex]] = [state.puzzleData[state.emptyIndex], state.puzzleData[pieceIndex]];
+            state.emptyIndex = pieceIndex; // 更新空白块位置
+
+            // 重新渲染所有拼图块（确保图片正确显示）
+            initPuzzle();
+            checkWin();
+        }
+
+        // 6. 检查游戏胜利
+        function checkWin() {
+            if (JSON.stringify(state.puzzleData) === JSON.stringify(state.targetData)) {
+                state.isPlaying = false;
+                clearInterval(state.timer);
+                const endTime = new Date().getTime();
+                const costTime = Math.floor((endTime - state.startTime) / 1000);
+                const minutes = Math.floor(costTime / 60).toString().padStart(2, '0');
+                const seconds = (costTime % 60).toString().padStart(2, '0');
+                const finishTime = `${minutes}:${seconds}`;
+                document.getElementById('game-message').textContent = `恭喜！拼图完成，用时${finishTime}`;
+                saveScore(finishTime);
+                updateRanking();
+            }
+        }
+
+        // 7. 用户数据管理（原逻辑不变）
+        function loadUserData() {
+            const userList = JSON.parse(localStorage.getItem('puzzleUsers')) || [];
+            state.userList = userList;
+            updateRanking();
+        }
+        function saveUser(user) {
+            const userList = JSON.parse(localStorage.getItem('puzzleUsers')) || [];
+            userList.push({
+                username: user.username,
+                password: user.password,
+                scores: []
+            });
+            localStorage.setItem('puzzleUsers', JSON.stringify(userList));
+            state.userList = userList;
+        }
+        function saveScore(finishTime) {
+            const userList = JSON.parse(localStorage.getItem('puzzleUsers')) || [];
+            const userIndex = userList.findIndex(u => u.username === state.currentUser);
+            if (userIndex !== -1) {
+                userList[userIndex].scores.push({
+                    finishTime: finishTime,
+                    date: new Date().toLocaleDateString()
+                });
+                userList[userIndex].scores.sort((a, b) => {
+                    const timeA = a.finishTime.split(':').reduce((m, s) => m * 60 + parseInt(s), 0);
+                    const timeB = b.finishTime.split(':').reduce((m, s) => m * 60 + parseInt(s), 0);
+                    return timeA - timeB;
+                });
+                localStorage.setItem('puzzleUsers', JSON.stringify(userList));
+            }
+        }
+
+        // 8. 登录/注册/改密功能（原逻辑不变）
+        function handleRegister() {
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            const messageEl = document.getElementById('register-message');
+            if (username.length < 3 || username.length > 10) { messageEl.textContent = '用户名需3-10位'; return; }
+            if (password.length < 4 || password.length > 12) { messageEl.textContent = '密码需4-12位'; return; }
+            if (state.userList.some(u => u.username === username)) { messageEl.textContent = '用户名已被注册'; return; }
+            saveUser({ username, password });
+            messageEl.textContent = '注册成功，请登录！';
+            messageEl.style.color = 'green';
+            document.querySelector('.tab-btn[data-tab="login"]').click();
+            document.getElementById('login-username').value = username;
+        }
+        function handleLogin() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const messageEl = document.getElementById('login-message');
+            if (!username || !password) { messageEl.textContent = '用户名和密码不能为空'; return; }
+            const user = state.userList.find(u => u.username === username && u.password === password);
+            if (!user) { messageEl.textContent = '用户名或密码错误'; return; }
+            state.currentUser = username;
+            document.getElementById('current-user').textContent = username;
+            messageEl.textContent = '登录成功，进入游戏！';
+            messageEl.style.color = 'green';
+            setTimeout(() => {
+                showPanel('game-panel');
+                restartGame();
+            }, 1000);
+        }
+        function handleChangePassword() {
+            const oldPwd = document.getElementById('old-password').value.trim();
+            const newPwd = document.getElementById('new-password').value.trim();
+            const confirmPwd = document.getElementById('confirm-password').value.trim();
+            const messageEl = document.getElementById('pwd-message');
+            if (!oldPwd || !newPwd || !confirmPwd) { messageEl.textContent = '所有字段不能为空'; return; }
+            if (newPwd.length < 4 || newPwd.length > 12) { messageEl.textContent = '新密码需4-12位'; return; }
+            if (newPwd !== confirmPwd) { messageEl.textContent = '两次输入的新密码不一致'; return; }
+            const userList = JSON.parse(localStorage.getItem('puzzleUsers')) || [];
+            const userIndex = userList.findIndex(u => u.username === state.currentUser);
+            if (userList[userIndex].password !== oldPwd) { messageEl.textContent = '原密码错误'; return; }
+            userList[userIndex].password = newPwd;
+            localStorage.setItem('puzzleUsers', JSON.stringify(userList));
+            messageEl.textContent = '密码修改成功！';
+            messageEl.style.color = 'green';
+            document.getElementById('old-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+        }
+
+        // 9. 游戏控制
+        function restartGame() {
+            clearInterval(state.timer);
+            document.getElementById('timer').textContent = '00:00';
+            document.getElementById('game-message').textContent = '';
+            
+            // 重新打乱拼图（仅初始化数据）
+            shufflePuzzle();
+            // 渲染初始拼图
+            initPuzzle();
+            
+            state.startTime = new Date().getTime();
+            state.isPlaying = true;
+            state.timer = setInterval(() => {
+                const currentTime = new Date().getTime();
+                const costTime = Math.floor((currentTime - state.startTime) / 1000);
+                const minutes = Math.floor(costTime / 60).toString().padStart(2, '0');
+                const seconds = (costTime % 60).toString().padStart(2, '0');
+                document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        // 10. 面板切换（原逻辑不变）
+        function showPanel(panelId) {
+            document.querySelectorAll('.panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+            document.getElementById(panelId).classList.add('active');
+            if (panelId === 'ranking-panel') {
+                updateRanking();
+            }
+        }
+
+        // 11. 排行榜更新（原逻辑不变）
+        function updateRanking() {
+            const userList = JSON.parse(localStorage.getItem('puzzleUsers')) || [];
+            const rankingListEl = document.getElementById('ranking-list');
+            const myRankingEl = document.getElementById('my-ranking');
+            let globalScores = [];
+
+            userList.forEach(user => {
+                if (user.scores.length > 0) {
+                    const bestScore = user.scores[0];
+                    globalScores.push({
+                        username: user.username,
+                        finishTime: bestScore.finishTime,
+                        date: bestScore.date,
+                        timeSec: bestScore.finishTime.split(':').reduce((m, s) => m * 60 + parseInt(s), 0)
+                    });
+                }
+            });
+
+            globalScores.sort((a, b) => a.timeSec - b.timeSec);
+
+            if (globalScores.length === 0) {
+                rankingListEl.innerHTML = '<tr><td colspan="4">暂无游戏数据</td></tr>';
+            } else {
+                rankingListEl.innerHTML = '';
+                globalScores.forEach((score, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${score.username}</td>
+                        <td>${score.finishTime}</td>
+                        <td>${score.date}</td>
+                    `;
+                    rankingListEl.appendChild(tr);
+                });
+            }
+
+            if (state.currentUser) {
+                const currentUser = userList.find(u => u.username === state.currentUser);
+                if (currentUser && currentUser.scores.length > 0) {
+                    const bestScore = currentUser.scores[0];
+                    const myRank = globalScores.findIndex(s => s.username === state.currentUser) + 1;
+                    myRankingEl.textContent = `最好成绩：${bestScore.finishTime}（排名：${myRank}）`;
+                    myRankingEl.style.color = '#333';
+                } else {
+                    myRankingEl.textContent = '未参与游戏，暂无成绩';
+                }
+            } else {
+                myRankingEl.textContent = '请先登录参与游戏';
+            }
+        }
+    </script>
+</body>
+</html>
